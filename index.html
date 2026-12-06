@@ -1,0 +1,163 @@
+<!doctype html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>물타기 계산기 · 주식 평단가 계산기 (목표 평단 필요 수량·본전 매도가)</title>
+<meta name="description" content="주식 물타기 후 평균단가(평단가)를 계산하고, 목표 평단까지 몇 주를 더 사야 하는지, 수수료와 2026년 증권거래세(코스피·코스닥 0.20%)를 뺀 실제 손익과 본전 매도가까지 한 번에 보여주는 무료 물타기 계산기입니다.">
+<link rel="canonical" href="https://kyoobaeklee.github.io/stock-avg/">
+<meta property="og:type" content="website">
+<meta property="og:title" content="물타기 계산기 — 평단가·목표 평단 필요 수량·본전 매도가">
+<meta property="og:description" content="여러 번 나눠 산 주식의 평단가, 목표 평단까지 필요한 수량과 금액, 세금·수수료 뺀 본전 매도가를 바로 계산.">
+<meta property="og:url" content="https://kyoobaeklee.github.io/stock-avg/">
+<meta property="og:locale" content="ko_KR">
+<style>
+  :root { --c:#1f6feb; --bg:#f6f8fa; --warn:#cf222e; --ok:#1a7f37; }
+  * { box-sizing:border-box; }
+  body { margin:0; font-family:-apple-system,BlinkMacSystemFont,"Apple SD Gothic Neo","Malgun Gothic",sans-serif; background:var(--bg); color:#1f2328; line-height:1.6; }
+  main { max-width:640px; margin:0 auto; padding:16px; }
+  h1 { font-size:1.4rem; margin:8px 0 4px; }
+  h2 { font-size:1.15rem; margin-top:32px; }
+  h3 { font-size:1rem; margin:16px 0 4px; }
+  .card { background:#fff; border:1px solid #d0d7de; border-radius:12px; padding:16px; margin:16px 0; }
+  label { display:block; font-weight:600; margin:12px 0 4px; }
+  input, select { width:100%; font-size:1.1rem; padding:9px; border:1px solid #d0d7de; border-radius:8px; background:#fff; }
+  .row { display:flex; gap:8px; } .row > div { flex:1; }
+  table { width:100%; border-collapse:collapse; margin-top:12px; }
+  td, th { padding:8px 4px; border-bottom:1px solid #eaeef2; text-align:left; }
+  td:last-child, th:last-child { text-align:right; font-weight:600; }
+  tr.big td { font-size:1.2rem; color:var(--c); }
+  .sub { color:#59636e; font-size:.9rem; }
+  a.next { display:block; background:#fff; border:1px solid var(--c); border-radius:12px; padding:12px 16px; margin:8px 0; color:var(--c); font-weight:600; text-decoration:none; }
+  .src { background:#fff8e1; border:1px solid #f0d58c; border-radius:12px; padding:12px 16px; font-size:.9rem; }
+    .lot { display:grid; grid-template-columns:1fr 1fr; gap:8px; }
+  .lot label { font-weight:500; font-size:.9rem; margin:6px 0 2px; }
+  footer { color:#59636e; font-size:.85rem; margin:32px 0; }
+</style>
+<script async src="https://pagead2.googlesyndication.com/pagead/js/adsbygoogle.js?client=ca-pub-9707890119479925" crossorigin="anonymous"></script>
+</head>
+<body>
+<main>
+<h1>물타기 계산기 (주식 평단가 계산기)</h1>
+<p class="sub">여러 번 나눠 산 주식의 매수가와 수량을 넣으면 평균단가(평단가)와 총 매수금액, 현재가 기준 손익을 바로 보여줍니다. 아래 두 번째 칸에서는 목표 평단을 만들려면 몇 주를 더 사야 하는지 거꾸로 계산합니다. 수수료와 2026년 증권거래세를 반영한 본전 매도가도 함께 나옵니다.</p>
+
+<section class="card" aria-label="평단가 계산">
+  <h2 style="margin-top:0">1. 물타기 후 평단가</h2>
+  <div id="lots"></div>
+  <p class="sub" style="margin:4px 0 0">빈 줄은 계산에서 빠집니다. 처음 산 가격·수량을 1차에, 물타기(추가 매수)를 2차부터 넣으세요.</p>
+  <div class="row">
+    <div><label for="cur">현재가 (원)</label><input id="cur" type="number" min="0" step="1" value="61000" inputmode="decimal"></div>
+    <div><label for="mkt">시장 (매도 세금)</label><select id="mkt"><option value="kospi">코스피 0.20%</option><option value="kosdaq">코스닥 0.20%</option><option value="konex">코넥스 0.10%</option><option value="none">세금 없음 (해외·코인 등)</option></select></div>
+  </div>
+  <label for="fee">증권사 수수료 (%, 매수·매도 각각)</label>
+  <input id="fee" type="number" min="0" max="1" step="0.001" value="0.015" inputmode="decimal">
+  <table id="out"></table>
+</section>
+
+<section class="card" aria-label="목표 평단 필요 수량">
+  <h2 style="margin-top:0">2. 목표 평단까지 몇 주 더 사야 하나</h2>
+  <p class="sub" style="margin:0">위 1번에서 계산한 지금 보유분(수량·평단)을 기준으로 계산합니다.</p>
+  <div class="row">
+    <div><label for="buy">추가 매수가 (원)</label><input id="buy" type="number" min="0" step="1" value="61000" inputmode="decimal"></div>
+    <div><label for="target">목표 평단 (원)</label><input id="target" type="number" min="0" step="1" value="65000" inputmode="decimal"></div>
+  </div>
+  <table id="out2"></table>
+</section>
+
+<article>
+<h2>평단가 계산 공식</h2>
+<p>평단가(평균 매수단가)는 <b>총 매수금액 ÷ 총 보유 수량</b>입니다. 가격마다 산 수량이 다르므로 매수가를 단순 평균하면 틀립니다. 예를 들어 72,300원에 37주(2,675,100원)를 샀고 주가가 61,000원으로 떨어져 20주(1,220,000원)를 더 샀다면, 총 3,895,100원 ÷ 57주 = <b>약 68,335원</b>이 새 평단입니다. 두 가격의 단순 평균(66,650원)과 1,685원 차이가 납니다.</p>
+
+<h2>목표 평단까지 필요한 수량 공식</h2>
+<p>지금 평단 A원에 N주를 갖고 있고, B원에 더 사서 평단을 T원으로 만들고 싶다면 필요한 수량은 <b>N × (A − T) ÷ (T − B)</b>입니다. 주식은 1주 단위로 사므로 계산기는 소수점을 올림해서, 그 수량만큼 샀을 때 평단이 목표 이하가 되도록 맞춥니다.</p>
+<p>예: 72,300원에 37주를 가진 상태에서 61,000원에 사서 평단을 65,000원으로 낮추려면 37 × 7,300 ÷ 4,000 = 67.5 → <b>68주</b>, 금액으로 4,148,000원이 듭니다. 산 뒤 평단은 약 64,982원입니다. 계산기 기본값처럼 이미 61,000원에 20주를 더 사서 57주·평단 68,335원인 상태라면 48주(2,928,000원)를 더 사면 같은 105주·평단 64,982원이 됩니다. 목표 평단이 추가 매수가보다 낮거나 같으면 아무리 많이 사도 도달할 수 없고, 목표가 지금 평단보다 높으면 물타기가 아니라 불타기(추가 매수로 평단이 오름)라서 계산기가 안내 문구를 띄웁니다.</p>
+
+<h2>물타기는 손실을 줄이지 않습니다</h2>
+<p>평단이 내려가면 손실이 줄어든 것처럼 보이지만, 위 예시에서 현재가 61,000원 기준 평가손실은 물타기 전이나 후나 <b>−418,100원</b>으로 같습니다. 바뀌는 것은 두 가지입니다. ① 손실률이 −15.6%에서 −10.7%로 작아 보이고, ② 본전까지 필요한 상승률이 줄어듭니다. 대신 같은 종목에 넣은 돈이 늘어나서, 주가가 더 떨어지면 손실 금액도 더 빨리 커집니다.</p>
+<table>
+<tr><th>예시 (현재가 61,000원)</th><th>물타기 전</th><th>물타기 후</th></tr>
+<tr><td>보유</td><td>37주</td><td>57주</td></tr>
+<tr><td>평단</td><td>72,300원</td><td>68,335원</td></tr>
+<tr><td>평가손익 (세전)</td><td>−418,100원</td><td>−418,100원</td></tr>
+<tr><td>본전 매도가 (수수료 0.015%·코스피 세금 포함)</td><td>약 72,467원</td><td>약 68,493원</td></tr>
+<tr><td>본전까지 필요한 상승률</td><td>+18.8%</td><td>+12.3%</td></tr>
+</table>
+
+<h2>떨어진 만큼 오르면 본전일까?</h2>
+<p>아닙니다. 손실률이 L이면 본전까지 필요한 상승률은 1 ÷ (1 − L) − 1입니다. 기준 금액이 줄어든 상태에서 오르기 때문입니다.</p>
+<table>
+<tr><th>손실률</th><th>본전 필요 상승률</th></tr>
+<tr><td>−10%</td><td>+11.1%</td></tr>
+<tr><td>−20%</td><td>+25.0%</td></tr>
+<tr><td>−30%</td><td>+42.9%</td></tr>
+<tr><td>−50%</td><td>+100.0%</td></tr>
+</table>
+
+<h2>본전 매도가에 세금과 수수료가 들어가는 이유</h2>
+<p>국내 주식은 팔 때 매도금액에 증권거래세가 붙습니다. 증권거래세법 시행령 제5조(2026년 1월 1일 시행)에 따라 <b>코스피는 증권거래세 0.05% + 농어촌특별세 0.15% = 0.20%</b>, <b>코스닥은 0.20%</b>, 코넥스는 0.10%입니다. 금융투자소득세 폐지로 2025년에 낮췄던 세율(코스피 0.15%·코스닥 0.15%)이 2026년부터 0.05%포인트 올라간 것입니다. 여기에 증권사 매매 수수료(온라인 보통 0.015% 안팎, 회사·이벤트마다 다름)가 살 때와 팔 때 각각 붙습니다.</p>
+<p>그래서 계산기의 <b>본전 매도가</b>는 (총 매수금액 × (1 + 수수료율)) ÷ (수량 × (1 − 수수료율 − 매도 세율))로 계산합니다. 평단과 같은 가격에 팔면 세금·수수료만큼 약간 손해입니다. 국내 상장주식을 소액주주로 장내에서 판 차익에는 양도소득세가 없어서 넣지 않았습니다. 대주주(종목당 일정 금액 이상 보유)나 해외주식은 양도소득세가 따로 있으니 국세청 안내를 확인하세요.</p>
+
+<h2>자주 묻는 질문</h2>
+<h3>증권사 앱의 평단과 조금 다릅니다</h3>
+<p>증권사마다 평균단가에 매수 수수료를 넣는지, 일부를 팔았을 때 평단을 어떻게 다시 계산하는지(이동평균법 등)가 다를 수 있습니다. 이 계산기의 평단은 수수료를 넣지 않은 순수 매수가 평균이고, 수수료는 손익과 본전 매도가에만 반영합니다.</p>
+<h3>일부를 팔았으면 어떻게 넣나요?</h3>
+<p>평단을 이동평균으로 관리하는 일반적인 방식에서는 일부를 팔아도 남은 주식의 평단은 그대로입니다. 증권사 앱의 지금 평단과 남은 수량을 1차 줄에 넣고, 이후 추가 매수만 2차부터 넣으세요.</p>
+<h3>코인·해외주식도 되나요?</h3>
+<p>평단과 목표 수량 공식은 똑같습니다. 시장을 '세금 없음'으로 두고 수수료만 거래소 요율로 넣으세요. 코인처럼 소수 단위로 사는 자산은 필요 수량을 올림한 정수가 아니라 공식 값(N × (A − T) ÷ (T − B))을 그대로 보면 됩니다.</p>
+<h3>투자 권유인가요?</h3>
+<p>아닙니다. 이 계산기는 산수만 대신합니다. 물타기 여부는 회사 실적과 내 자금 사정으로 판단하세요.</p>
+
+<div class="src"><b>기준·출처 (확인일 2026-12-07)</b><br>
+· 증권거래세율: 증권거래세법 시행령 제5조(탄력세율, 2025.12.31. 개정·2026.1.1. 시행) — 유가증권시장 1만분의 5, 코넥스 1만분의 10, 코스닥 1만분의 20 (<a href="https://www.law.go.kr/법령/증권거래세법시행령">국가법령정보센터</a>)<br>
+· 코스피 농어촌특별세 0.15%: 농어촌특별세법 제5조 (<a href="https://www.law.go.kr/법령/농어촌특별세법">국가법령정보센터</a>)<br>
+· 수수료 기본값 0.015%는 예시이며 실제 요율은 이용하는 증권사에서 확인하세요.</div>
+</article>
+
+<!-- tool-nav -->
+<nav aria-label="무료 계산기 전체" style="margin:28px 0 0;padding:14px 16px;border-top:1px solid #d0d7de;font-size:.92rem;line-height:1.9"><b>무료 계산기 전체</b><br><a href="/alba-calc/">주휴수당·알바 월급 계산기</a> · <a href="/salary-calc/">연봉 실수령액 계산기</a> · <a href="/severance-calc/">퇴직금 계산기</a> · <a href="/leave-calc/">연차 계산기</a> · <a href="/savings-calc/">예금·적금 이자 계산기</a> · <a href="/pyeong-calc/">평수 계산기</a> · <a href="/percent-calc/">퍼센트 계산기</a> · <a href="/char-count/">글자수 세기</a> · <a href="/age-calc/">만 나이 계산기</a> · <a href="/brokerage-fee/">중개수수료(복비) 계산기</a> · <a href="/acquisition-tax/">취득세 계산기</a> · <a href="/date-calc/">날짜·D-day·영업일 계산기</a> · <a href="/loan-calc/">대출 이자 계산기</a> · <a href="/vat-calc/">부가세 계산기</a> · <a href="/discharge-calc/">전역일 계산기</a> · <a href="/bmi-calc/">BMI·비만도 계산기</a> · <a href="/bmr-calc/">기초대사량 계산기</a> · <a href="/car-tax/">자동차세 계산기</a> · <a href="/yearend-calc/">연말정산 계산기</a> · <a href="/insurance-calc/">4대보험 계산기</a> · <a href="/">계산기 모음 홈</a></nav>
+<!-- /tool-nav -->
+<footer>
+  이 계산기는 참고용이며 투자 권유가 아닙니다. 실제 체결가·수수료·세금은 증권사 거래내역을 기준으로 하세요. 입력한 값은 브라우저 안에서만 계산하고 어디에도 저장·전송하지 않습니다.
+</footer>
+</main>
+<img src="https://hits.sh/kyoobaeklee.github.io/stock-avg.svg" alt="" width="1" height="1" style="position:absolute;left:-9999px">
+<script src="avg.js"></script>
+<script>
+var $ = function (id) { return document.getElementById(id); };
+var n = function (v) { return Math.round(v).toLocaleString('ko-KR'); };
+var pc = function (v) { return (v > 0 ? '+' : '') + (v * 100).toFixed(2) + '%'; };
+var won = function (v) { return (v > 0 ? '+' : v < 0 ? '−' : '') + n(Math.abs(v)) + '원'; };
+var START = [[72300, 37], [61000, 20], ['', ''], ['', ''], ['', '']];
+$('lots').innerHTML = START.map(function (d, i) {
+  return '<div class="lot"><div><label for="p' + i + '">' + (i + 1) + '차 매수가 (원)</label><input id="p' + i + '" type="number" min="0" step="1" inputmode="decimal" value="' + d[0] + '"></div>' +
+    '<div><label for="q' + i + '">' + (i + 1) + '차 수량 (주)</label><input id="q' + i + '" type="number" min="0" step="1" inputmode="decimal" value="' + d[1] + '"></div></div>';
+}).join('');
+function row(r) { return '<tr' + (r[2] ? ' class="big"' : '') + '><td>' + r[0] + '</td><td>' + r[1] + '</td></tr>'; }
+function render() {
+  var lots = START.map(function (_, i) { return { price: +$('p' + i).value, qty: +$('q' + i).value }; });
+  var x = average(lots), cur = +$('cur').value, fee = +$('fee').value / 100, tax = SELL_TAX[$('mkt').value];
+  if (!x.qty) { $('out').innerHTML = row(['매수가와 수량을 한 줄 이상 넣어 주세요', '']); $('out2').innerHTML = ''; return; }
+  var rows = [['평단가 (평균 매수단가)', n(x.avg) + '원', 1], ['총 수량', n(x.qty) + '주'], ['총 매수금액', n(x.cost) + '원']];
+  if (cur > 0) {
+    var p = pnl(x.qty, x.cost, cur, fee, tax);
+    rows.push(['평가금액 (현재가 × 수량)', n(x.qty * cur) + '원'], ['평가손익 (세전)', won(p.gross) + ' (' + pc(p.grossRate) + ')'],
+      ['팔면 실제 손익 (수수료·세금 뺀)', won(p.net) + ' (' + pc(p.netRate) + ')', 1], ['본전 매도가 (수수료·세금 포함)', n(Math.ceil(p.breakeven)) + '원', 1],
+      [p.needRise > 0 ? '본전까지 필요한 상승률' : '본전 대비 여유', pc(p.needRise)]);
+  }
+  $('out').innerHTML = rows.map(row).join('');
+  var buy = +$('buy').value, t = +$('target').value, k = needQty(x.qty, x.avg, buy, t);
+  if (!(buy > 0 && t > 0)) { $('out2').innerHTML = row(['추가 매수가와 목표 평단을 넣어 주세요', '']); return; }
+  if (k === null) {
+    $('out2').innerHTML = row([t >= x.avg ? '목표 평단(' + n(t) + '원)이 지금 평단(' + n(x.avg) + '원) 이상입니다. 물타기로는 평단이 내려가기만 합니다.' : '목표 평단이 추가 매수가(' + n(buy) + '원) 이하라서 아무리 사도 도달할 수 없습니다. 추가 매수가보다 높은 목표를 넣으세요.', '']);
+    return;
+  }
+  var after = average(lots.concat([{ price: buy, qty: k }]));
+  $('out2').innerHTML = [['필요한 추가 매수 수량', n(k) + '주', 1], ['필요한 금액', n(k * buy) + '원', 1], ['매수 후 평단', n(after.avg) + '원'], ['매수 후 총 수량', n(after.qty) + '주'], ['매수 후 총 매수금액', n(after.cost) + '원']].map(row).join('');
+}
+document.querySelector('main').addEventListener('input', render);
+document.querySelector('main').addEventListener('change', render);
+render();
+</script>
+<p style="text-align:center;font-size:.85rem;color:#666;margin:32px 0 16px"><a href="/about.html">사이트 소개·문의</a> · <a href="/privacy.html">개인정보처리방침</a></p>
+</body>
+</html>
